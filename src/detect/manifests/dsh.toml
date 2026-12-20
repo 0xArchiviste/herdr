@@ -1,0 +1,58 @@
+id = "dsh"
+version = "2026.12.20.1"
+min_engine_version = 2
+updated_at = "2026-12-20T00:00:00Z"
+aliases = ["herdr-dsh"]
+
+# Evidence: live bottom-buffer captures of herdr-dsh 0.1.0 driving DeepSeek Harness
+# 0.3.0-rc.4 (headless profile) in Herdr, against a local deterministic
+# OpenAI-compatible provider so each state could be held and inspected.
+#
+# DeepSeek Harness ships no terminal UI; herdr-dsh is its pane front-end. It also
+# reports its full lifecycle over the Herdr socket (source `herdr:dsh`), so these
+# screen rules are the fallback when no report is fresh.
+#
+# The composer is always three or more lines at the bottom:
+#   ── dsh · <provider/model> · <effort> ───────
+#   [status line]
+#   dsh ❯ <draft>
+#   ─────────────── <session id or "new session"> ──
+#
+# Working adds `<spinner> Working… (esc to interrupt)` above the prompt line.
+# A Session held by another dsh app (for example `dsh web`) adds
+# `! another dsh app (dsh web?) holds this session; retrying, Esc to cancel`;
+# the queued prompt waits for the user to release it there.
+
+[[rules]]
+id = "session_held_blocked"
+state = "blocked"
+priority = 950
+region = "bottom_non_empty_lines(6)"
+visible_blocker = true
+contains = ["holds this session; retrying", "Esc to cancel"]
+
+[[rules]]
+id = "working_esc_interrupt"
+state = "working"
+priority = 900
+region = "bottom_non_empty_lines(6)"
+visible_working = true
+contains = ["Working…", "(esc to interrupt)"]
+any = [
+  { line_regex = ['^\s*dsh ❯'] },
+]
+
+[[rules]]
+id = "idle_prompt"
+state = "idle"
+priority = 700
+region = "bottom_non_empty_lines(5)"
+visible_idle = true
+line_regex = ['^\s*dsh ❯']
+any = [
+  { line_regex = ['^── dsh · '] },
+]
+not = [
+  { contains = ["(esc to interrupt)"] },
+  { contains = ["holds this session; retrying"] },
+]
